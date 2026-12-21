@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="매장점검">
+<title>매장 점검</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="backBtn" class="icon" hidden aria-label="뒤로">‹</button>
+  <h1 id="title">매장 점검</h1>
+</header>
+<nav id="tabs">
+  <button data-tab="home" class="on">점검</button>
+  <button data-tab="history">기록</button>
+  <button data-tab="stats">현황</button>
+  <button data-tab="export">내보내기</button>
+</nav>
+
+<!-- 1. 시작 화면 -->
+<section id="home" class="screen">
+  <label class="field">점검자 이름
+    <input id="inspector" type="text" placeholder="이름을 입력하세요" autocomplete="name">
+  </label>
+  <label class="field">매장 찾기
+    <input id="storeSearch" type="search" placeholder="매장명 · 코드 · 권역 · 담당SV">
+  </label>
+  <ul id="storeList" class="list"></ul>
+
+  <h2 class="sub">작성 중인 점검 <small id="savedCount"></small></h2>
+  <ul id="savedList" class="list"></ul>
+</section>
+
+<!-- 기록 -->
+<section id="history" class="screen" hidden>
+  <div id="histBody"></div>
+  <div class="row" id="exportRow">
+    <button id="exportAll" class="btn">CSV 내보내기 화면으로</button>
+  </div>
+</section>
+
+<!-- 현황 -->
+<section id="stats" class="screen" hidden>
+  <div id="statsEmpty" class="card" hidden>
+    <p>아직 완료된 점검 기록이 없습니다.</p>
+    <p class="meta">최근 8주 동안 매장 40곳을 점검한 예시 기록을 넣어 화면을 미리 볼 수 있습니다. 예시 기록은 나중에 한 번에 지울 수 있습니다.</p>
+    <button class="btn primary sampleAdd" style="width:100%">예시 데이터 넣기</button>
+  </div>
+  <div id="statsMain" hidden>
+    <div class="period" id="period">
+      <button data-w="4">최근 4주</button><button data-w="8" class="on">최근 8주</button><button data-w="0">전체</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h3 class="ct">영역별 부적합률</h3><div id="chArea"></div></div>
+    <div class="card"><h3 class="ct">주별 평균 점수</h3><div id="chWeek"></div></div>
+    <div class="card"><h3 class="ct">자주 나온 부적합 항목 상위 5</h3><div id="chTop"></div></div>
+    <div class="card"><h3 class="ct">중대 부적합 매장</h3><ul id="critStores" class="list"></ul></div>
+    <div class="row"><button class="btn sampleAdd" id="sampleAdd2">예시 데이터 넣기</button><button class="btn danger" id="sampleDel">예시 데이터 지우기</button></div>
+  </div>
+</section>
+
+<!-- 2. 점검 화면 -->
+<section id="check" class="screen" hidden>
+  <div id="scoreBar">
+    <div><b id="scoreVal">-</b><span>점</span></div>
+    <div id="progress">0 / 0</div>
+    <div id="critBadge" class="crit" hidden></div>
+  </div>
+  <nav id="areaTabs"></nav>
+  <div id="items"></div>
+  <div class="bottom">
+    <button id="finishBtn" class="btn primary">점검 완료 · 저장</button>
+  </div>
+</section>
+
+<!-- 내보내기 -->
+<section id="export" class="screen" hidden>
+  <div class="card">
+    <h3 class="ct">기간</h3>
+    <div class="period" id="exPreset"><button data-p="this">이번 분기</button><button data-p="last">지난 분기</button><button data-p="all">전체</button></div>
+    <div class="dates"><input type="date" id="exFrom"><span>~</span><input type="date" id="exTo"></div>
+    <label class="chk" id="exSampleRow"><input type="checkbox" id="exSample"> 예시 데이터 포함</label>
+    <div id="exCount" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3 class="ct">상세 CSV <small class="meta">항목 1개 = 1행</small></h3>
+    <p class="meta">점검이력_2026Q3.csv와 열 · 순서 · 형식이 같습니다. 지난 분기 파일 아래에 그대로 이어 붙일 수 있습니다.</p>
+    <label class="chk"><input type="checkbox" id="exHead" checked> 첫 줄에 머리글(열 이름) 넣기</label>
+    <p class="meta">엑셀에서 기존 파일 아래에 붙여 넣을 때는 머리글 줄을 빼고 복사하세요. 파일을 합치는 프로그램에 넣을 때는 머리글을 끄고 내보내면 됩니다.</p>
+    <pre id="exPreview"></pre>
+    <button id="exDetail" class="btn primary" style="width:100%">상세 CSV 내보내기</button>
+  </div>
+  <div class="card">
+    <h3 class="ct">요약 CSV <small class="meta">점검 1건 = 1행</small></h3>
+    <p class="meta">점검ID · 점검일 · 매장 정보 · 점검자 · 점수 · 획득/적용 배점 · 적합/부적합/해당없음 수 · 중대 부적합 수와 항목 · 사진 수</p>
+    <button id="exSummary" class="btn primary" style="width:100%">요약 CSV 내보내기</button>
+  </div>
+</section>
+
+<!-- 3. 결과 화면 -->
+<section id="result" class="screen" hidden>
+  <div id="resultBody"></div>
+  <div class="row">
+    <button id="resExport" class="btn primary">CSV 내보내기</button>
+    <button id="resPhotos" class="btn">사진 내려받기</button>
+  </div>
+  <div class="row">
+    <button id="resEdit" class="btn">수정하기</button>
+    <button id="resDelete" class="btn danger">삭제</button>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+<script src="data.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
