@@ -288,7 +288,7 @@ function setPreset(p) {
   if (p === 'last') r = q ? qRange(y, q - 1) : qRange(y - 1, 3);
   $('#exFrom').value = r[0]; $('#exTo').value = r[1];
   for (const b of document.querySelectorAll('#exPreset button')) b.classList.toggle('on', b.dataset.p === p);
-  renderExport();
+  if (db) renderExport();   // 시작할 때는 저장소가 열리기 전이라 건너뜀 (탭을 열 때 다시 그림)
 }
 async function exportList() {
   const f = $('#exFrom').value, t = $('#exTo').value, sample = $('#exSample').checked;
